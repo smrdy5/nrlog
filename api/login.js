@@ -15,6 +15,21 @@ import {
   verifyPassword,
 } from './_auth.js';
 
+function buildRedirectUrl(token) {
+  const base = (process.env.APP_REDIRECT_URL || process.env.APPS_SCRIPT_URL || '').trim();
+  if (!base || !/^https?:\/\//i.test(base)) return '';
+  if (String(process.env.PASS_TOKEN_IN_REDIRECT || '').toLowerCase() === 'true' && token) {
+    try {
+      const parsed = new URL(base);
+      parsed.searchParams.set('token', token);
+      return parsed.toString();
+    } catch {
+      return base;
+    }
+  }
+  return base;
+}
+
 export default async function handler(req, res) {
   setSecurityHeaders(res);
 
@@ -61,6 +76,7 @@ export default async function handler(req, res) {
         source: 'apps-script',
         token: gasResult.token,
         expiresAt: gasResult.expiresAt,
+        redirectUrl: buildRedirectUrl(gasResult.token),
         user: sanitizeUser(gasResult.user || {}),
       });
     }
@@ -75,6 +91,7 @@ export default async function handler(req, res) {
         source: 'env-admin',
         token,
         expiresAt,
+        redirectUrl: buildRedirectUrl(token),
         user: envAdmin,
       });
     }
@@ -122,6 +139,7 @@ export default async function handler(req, res) {
       source,
       token,
       expiresAt,
+      redirectUrl: buildRedirectUrl(token),
       user: safeUser,
     });
   } catch (err) {

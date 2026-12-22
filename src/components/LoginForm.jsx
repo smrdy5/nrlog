@@ -4,10 +4,12 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
+  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
+  Lock,
   User,
 } from 'lucide-react';
 import FlowSpaceLogo from './FlowSpaceLogo';
@@ -30,6 +32,7 @@ export default function LoginForm({ onSuccess }) {
   const [focusedField, setFocusedField] = useState(null);
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState('');
+  const [redirectUrl, setRedirectUrl] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
 
   const handlePasswordKey = (e) => {
@@ -76,8 +79,24 @@ export default function LoginForm({ onSuccess }) {
       }
 
       setStatus('success');
+
+      if (data.redirectUrl && /^https?:\/\//i.test(data.redirectUrl)) {
+        setRedirectUrl(data.redirectUrl);
+        try {
+          sessionStorage.setItem('flowspace_session_token', data.token);
+          sessionStorage.setItem('flowspace_session_exp', String(data.expiresAt || 0));
+        } catch {
+          // ignore
+        }
+        onSuccess(data, true);
+        window.setTimeout(() => {
+          window.location.replace(data.redirectUrl);
+        }, 850);
+        return;
+      }
+
       window.setTimeout(() => {
-        onSuccess(data);
+        onSuccess(data, false);
       }, 650);
     } catch {
       triggerError('Could not reach the server. Please try again.');
@@ -90,12 +109,12 @@ export default function LoginForm({ onSuccess }) {
       variants={SHAKE_VARIANTS}
       initial={shakeKey > 0 ? 'shake' : 'idle'}
       animate={shakeKey > 0 ? 'shake' : 'idle'}
-      className="relative w-full max-w-[400px] mx-auto"
+      className="relative w-full max-w-[420px] mx-auto"
     >
       <UnlockBurst active={status === 'success'} />
 
       <TiltCard maxTilt={5}>
-        <div className="glass-surface relative overflow-hidden rounded-[26px] border border-white/[0.08] p-8 shadow-card">
+        <div className="glass-surface relative overflow-hidden rounded-[26px] border border-white/[0.08] p-7 sm:p-8 shadow-card">
           {/* Top accent line */}
           <div
             aria-hidden="true"
@@ -106,14 +125,14 @@ export default function LoginForm({ onSuccess }) {
             }`}
           />
 
-          {/* Centered brand header */}
+          {/* Brand header */}
           <div className="flex flex-col items-center text-center">
-            <FlowSpaceLogo size={52} unlocked={status === 'success'} />
-            <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-white">
-              FlowSpace
-            </h1>
+            <FlowSpaceLogo size={50} unlocked={status === 'success'} />
+            <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-white">
+              Welcome back
+            </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Sign in to continue
+              Sign in with your FlowSpace account
             </p>
           </div>
 
@@ -322,7 +341,7 @@ export default function LoginForm({ onSuccess }) {
                     className="flex items-center gap-2 font-bold text-obsidian-950"
                   >
                     <Check className="h-4 w-4 stroke-[3]" />
-                    Signed In
+                    {redirectUrl ? 'Opening FlowSpace...' : 'Signed In'}
                   </motion.span>
                 )}
                 {(status === 'idle' || status === 'error') && (
@@ -339,7 +358,32 @@ export default function LoginForm({ onSuccess }) {
                 )}
               </AnimatePresence>
             </motion.button>
+
+            {/* Fallback redirect link if redirecting */}
+            <AnimatePresence>
+              {redirectUrl && status === 'success' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="pt-1 text-center"
+                >
+                  <a
+                    href={redirectUrl}
+                    className="inline-flex items-center gap-1.5 text-xs text-mint-300 hover:underline"
+                  >
+                    Not redirected? Open FlowSpace
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </form>
+
+          {/* Subtle footer trust line */}
+          <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-white/[0.06] pt-4 text-[11px] text-slate-500">
+            <Lock className="h-3 w-3 text-slate-400" />
+            <span>Protected session · 6-hour sign-in</span>
+          </div>
         </div>
       </TiltCard>
     </motion.div>

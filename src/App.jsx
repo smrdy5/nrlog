@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import AmbientBackground from './components/AmbientBackground';
 import AuthenticatedGate from './components/AuthenticatedGate';
 import LoginForm from './components/LoginForm';
+import WorkspaceRail from './components/WorkspaceRail';
 
 const STORAGE_TOKEN_KEY = 'flowspace_session_token';
 const STORAGE_EXP_KEY = 'flowspace_session_exp';
@@ -10,6 +11,7 @@ const STORAGE_EXP_KEY = 'flowspace_session_exp';
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [session, setSession] = useState(null);
+  const [unlockedPreview, setUnlockedPreview] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const clearSessionStorage = useCallback(() => {
@@ -73,7 +75,10 @@ export default function App() {
     };
   }, [clearSessionStorage, fetchBootstrap]);
 
-  const handleLoginSuccess = async (loginData) => {
+  const handleLoginSuccess = async (loginData, isRedirecting = false) => {
+    setUnlockedPreview(true);
+    if (isRedirecting) return;
+
     try {
       sessionStorage.setItem(STORAGE_TOKEN_KEY, loginData.token);
       sessionStorage.setItem(STORAGE_EXP_KEY, String(loginData.expiresAt || 0));
@@ -97,6 +102,7 @@ export default function App() {
       const bootstrap = await fetchBootstrap(session.token);
       if (!bootstrap) {
         setSession(null);
+        setUnlockedPreview(false);
         return;
       }
       setSession((prev) => ({
@@ -115,6 +121,7 @@ export default function App() {
     const token = session?.token;
     clearSessionStorage();
     setSession(null);
+    setUnlockedPreview(false);
     if (token) {
       fetch('/api/logout', {
         method: 'POST',
@@ -123,48 +130,54 @@ export default function App() {
     }
   }, [clearSessionStorage, session]);
 
+  const isUnlocked = Boolean(session) || unlockedPreview;
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10">
-        <AmbientBackground unlocked={Boolean(session)} />
+      <div className="relative flex min-h-screen flex-col justify-center overflow-hidden px-5 py-10 sm:px-8">
+        <AmbientBackground unlocked={isUnlocked} />
 
-        <main className="relative z-10 flex w-full items-center justify-center">
-          <AnimatePresence mode="wait">
-            {booting ? (
-              <motion.div
-                key="booting"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center gap-3 text-slate-400"
-              >
+        <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.08fr_0.92fr]">
+          <WorkspaceRail unlocked={isUnlocked} />
+
+          <div className="flex w-full items-center justify-center">
+            <AnimatePresence mode="wait">
+              {booting ? (
                 <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
-                  className="h-9 w-9 rounded-full border-2 border-white/10 border-t-coral-400"
+                  key="booting"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex flex-col items-center gap-3 text-slate-400"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
+                    className="h-9 w-9 rounded-full border-2 border-white/10 border-t-coral-400"
+                  />
+                </motion.div>
+              ) : session ? (
+                <AuthenticatedGate
+                  key="authenticated"
+                  session={session}
+                  onLogout={handleLogout}
+                  onRefreshBootstrap={handleRefreshBootstrap}
+                  refreshing={refreshing}
                 />
-              </motion.div>
-            ) : session ? (
-              <AuthenticatedGate
-                key="authenticated"
-                session={session}
-                onLogout={handleLogout}
-                onRefreshBootstrap={handleRefreshBootstrap}
-                refreshing={refreshing}
-              />
-            ) : (
-              <motion.div
-                key="login"
-                initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.97 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full"
-              >
-                <LoginForm onSuccess={handleLoginSuccess} />
-              </motion.div>
-            )}
-          </AnimatePresence>
+              ) : (
+                <motion.div
+                  key="login"
+                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -16, scale: 0.97 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="w-full"
+                >
+                  <LoginForm onSuccess={handleLoginSuccess} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </main>
       </div>
     </MotionConfig>
