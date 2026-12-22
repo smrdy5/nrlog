@@ -10,6 +10,7 @@ export default function FlowSpaceLogo({ size = 40, unlocked = false }) {
     >
       {/* Subtle inner halo */}
       <motion.span
+        initial={false}
         animate={{ opacity: unlocked ? 0.5 : 0.25, scale: unlocked ? 1.2 : 1 }}
         transition={{ duration: 0.6 }}
         className={`absolute inset-0 rounded-xl blur-md ${
@@ -28,24 +29,35 @@ export default function FlowSpaceLogo({ size = 40, unlocked = false }) {
           cx="16"
           cy="9.2"
           r="5.2"
-          fill={unlocked ? '#2dd4bf' : '#f06a6a'}
-          animate={{ cy: unlocked ? 8.2 : 9.2 }}
+          initial={false}
+          animate={{
+            y: unlocked ? -1 : 0,
+            fill: unlocked ? '#2dd4bf' : '#f06a6a',
+          }}
           transition={{ type: 'spring', stiffness: 300, damping: 16 }}
         />
         <motion.circle
           cx="9.5"
           cy="21"
           r="5.2"
-          fill={unlocked ? '#5eead4' : '#ff8a80'}
-          animate={{ cx: unlocked ? 8.6 : 9.5, cy: unlocked ? 21.8 : 21 }}
+          initial={false}
+          animate={{
+            x: unlocked ? -0.9 : 0,
+            y: unlocked ? 0.8 : 0,
+            fill: unlocked ? '#5eead4' : '#ff8a80',
+          }}
           transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.04 }}
         />
         <motion.circle
           cx="22.5"
           cy="21"
           r="5.2"
-          fill="#7c6df2"
-          animate={{ cx: unlocked ? 23.4 : 22.5, cy: unlocked ? 21.8 : 21 }}
+          initial={false}
+          animate={{
+            x: unlocked ? 0.9 : 0,
+            y: unlocked ? 0.8 : 0,
+            fill: '#7c6df2',
+          }}
           transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.08 }}
         />
       </svg>
