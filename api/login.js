@@ -34,13 +34,13 @@ export default async function handler(req, res) {
   }
 
   const body = parseRequestBody(req);
-  const identifier = String(body.identifier || body.email || '').trim();
+  const identifier = String(body.username || body.identifier || body.email || '').trim();
   const password = String(body.password || '');
 
   if (!identifier || !password) {
     return res.status(400).json({
       ok: false,
-      error: 'Please enter both your email (or UserID) and password.',
+      error: 'Please enter both username and password.',
     });
   }
 
@@ -84,16 +84,23 @@ export default async function handler(req, res) {
     const lookup = identifier.toLowerCase();
 
     const matchedRow = users.find((row) => {
+      const rowUsername = String(row.Username || row.username || '').trim().toLowerCase();
       const rowEmail = String(row.Email || row.email || '').trim().toLowerCase();
       const rowId = String(row.UserID || row.userId || '').trim().toLowerCase();
-      return (rowEmail && rowEmail === lookup) || (rowId && rowId === lookup);
+      const rowName = String(row.Name || row.name || '').trim().toLowerCase();
+      return (
+        (rowUsername && rowUsername === lookup) ||
+        (rowEmail && rowEmail === lookup) ||
+        (rowId && rowId === lookup) ||
+        (rowName && rowName === lookup)
+      );
     });
 
     if (!matchedRow || !isRowActive(matchedRow)) {
       recordFailedAttempt(clientKey);
       return res.status(401).json({
         ok: false,
-        error: 'Invalid email / UserID or password.',
+        error: 'Invalid username or password.',
       });
     }
 
@@ -102,7 +109,7 @@ export default async function handler(req, res) {
       recordFailedAttempt(clientKey);
       return res.status(401).json({
         ok: false,
-        error: 'Invalid email / UserID or password.',
+        error: 'Invalid username or password.',
       });
     }
 
