@@ -8,6 +8,9 @@ import {
   verifySessionToken,
 } from './_auth.js';
 
+const DEFAULT_REDIRECT_URL =
+  'https://script.google.com/macros/s/AKfycbyhJFAxlnguAYNmKE6s74ZOk-dg6g1kR8hCN_wdTtZA_KH-jePSQxBOU269v22KGOIs/exec';
+
 export default async function handler(req, res) {
   setSecurityHeaders(res);
 
@@ -53,10 +56,18 @@ export default async function handler(req, res) {
     }
 
     const sheetId = getSheetId();
+    const redirectUrl = (
+      process.env.APP_REDIRECT_URL ||
+      process.env.REDIRECT_URL ||
+      DEFAULT_REDIRECT_URL
+    )
+      .trim()
+      .replace(/^["']|["']$/g, '');
 
     return res.status(200).json({
       ok: true,
       source: 'vercel-gate',
+      redirectUrl,
       user: payload.user,
       session: {
         issuedAt: payload.iat,
@@ -69,7 +80,7 @@ export default async function handler(req, res) {
         sheetIdMasked: `${sheetId.slice(0, 6)}...${sheetId.slice(-5)}`,
         gateStatus: 'authenticated',
         message:
-          'Session verified. Connect APPS_SCRIPT_URL in Vercel env vars to stream live workspace data from getBootstrapData(token).',
+          'Session verified. Click Open FlowSpace below to launch your workspace.',
       },
     });
   } catch (err) {

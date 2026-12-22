@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   CheckCircle2,
   Clock,
+  ExternalLink,
   LogOut,
   RefreshCw,
   Send,
@@ -193,6 +194,21 @@ export default function AuthenticatedGate({
               </div>
             )}
           </motion.div>
+
+          {session?.bootstrap?.redirectUrl && (
+            <motion.a
+              href={session.bootstrap.redirectUrl}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              whileHover={{ scale: 1.015, y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-coral-500 via-rose-500 to-iris-500 py-3.5 text-sm font-semibold text-white shadow-coralGlow transition-all hover:brightness-110"
+            >
+              Open FlowSpace
+              <ExternalLink className="h-4 w-4" />
+            </motion.a>
+          )}
         </div>
       </TiltCard>
     </motion.div>

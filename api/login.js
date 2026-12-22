@@ -15,19 +15,28 @@ import {
   verifyPassword,
 } from './_auth.js';
 
+const DEFAULT_REDIRECT_URL =
+  'https://script.google.com/macros/s/AKfycbyhJFAxlnguAYNmKE6s74ZOk-dg6g1kR8hCN_wdTtZA_KH-jePSQxBOU269v22KGOIs/exec';
+
 function buildRedirectUrl(token) {
-  const base = (process.env.APP_REDIRECT_URL || process.env.APPS_SCRIPT_URL || '').trim();
-  if (!base || !/^https?:\/\//i.test(base)) return '';
+  const rawBase = (
+    process.env.APP_REDIRECT_URL ||
+    process.env.REDIRECT_URL ||
+    DEFAULT_REDIRECT_URL
+  )
+    .trim()
+    .replace(/^["']|["']$/g, '');
+  if (!rawBase || !/^https?:\/\//i.test(rawBase)) return '';
   if (String(process.env.PASS_TOKEN_IN_REDIRECT || '').toLowerCase() === 'true' && token) {
     try {
-      const parsed = new URL(base);
+      const parsed = new URL(rawBase);
       parsed.searchParams.set('token', token);
       return parsed.toString();
     } catch {
-      return base;
+      return rawBase;
     }
   }
-  return base;
+  return rawBase;
 }
 
 export default async function handler(req, res) {
